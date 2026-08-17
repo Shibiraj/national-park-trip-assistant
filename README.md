@@ -60,7 +60,7 @@ NPS Open API  --ingest.py (dlt pipeline)-->  data/nps.duckdb
   `hybrid` (Reciprocal Rank Fusion of both — see
   [Best practices](#best-practices) below).
 - **Generation** (`rag.py`) — retrieves context, fills a prompt template, and
-  calls Groq (`llama-3.3-70b-versatile`) to produce the answer.
+  calls Groq (`openai/gpt-oss-120b`) to produce the answer.
 - **Evaluation** (`eval_ground_truth.py`, `eval_retrieval.py`, `eval_rag.py`)
   — generates ground truth questions per document, then compares retrieval
   backends (Hit Rate / MRR) and prompt variants (LLM-as-judge relevance /
@@ -78,8 +78,8 @@ NPS Open API  --ingest.py (dlt pipeline)-->  data/nps.duckdb
   (TF-IDF text index + sentence-embedding vector index) with a hybrid RRF
   layer on top
 - **Embeddings**: `sentence-transformers` (`all-MiniLM-L6-v2`)
-- **LLM**: [Groq](https://console.groq.com/) (`llama-3.3-70b-versatile` for
-  answers, `llama-3.1-8b-instant` for ground-truth generation)
+- **LLM**: [Groq](https://console.groq.com/) (`openai/gpt-oss-120b` for
+  answers and judging, `openai/gpt-oss-20b` for ground-truth generation)
 - **UI**: [Streamlit](https://streamlit.io/)
 - **Monitoring**: SQLite (`feedback.db`) + a Streamlit dashboard
 - **Data source**: [NPS Open API](https://www.nps.gov/subjects/developer/get-started.htm)
@@ -311,7 +311,8 @@ The app is also deployable for free on
 │   ├── nps.duckdb                      # raw NPS API data (generated, gitignored)
 │   ├── documents.json                   # flattened documents (committed, for deployment)
 │   ├── text_index.pkl                    # TF-IDF index (committed, for deployment)
-│   └── vector_index.pkl                   # embedding index (committed, for deployment)
+│   ├── vector_index.pkl                   # embedding index (committed, for deployment)
+│   └── ground_truth.csv                    # eval Q&A pairs (committed, for reproducibility)
 ├── .streamlit/secrets.toml.example         # template for Streamlit Cloud secrets
 ├── certs/                                   # optional (gitignored)
 ├── requirements.txt
