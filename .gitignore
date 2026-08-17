@@ -1,0 +1,16 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.db
+data/nps.duckdb
+.streamlit/secrets.toml
+.DS_Store
+certs/*.crt
+certs/*.pem
+.idea
+
+# data/documents.json, data/text_index.pkl, data/vector_index.pkl are
+# committed on purpose - Streamlit Community Cloud only runs `pip install`,
+# not ingest.py/build_index.py, so the deployed app needs these prebuilt.

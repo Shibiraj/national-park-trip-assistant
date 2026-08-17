@@ -1,0 +1,24 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      - HF_HUB_OFFLINE=1
+    volumes:
+      - ./feedback.db:/app/feedback.db
+      - ./data:/app/data
+      - ${HOME}/.cache/huggingface:/root/.cache/huggingface:ro
+
+  dashboard:
+    build: .
+    command: ["streamlit", "run", "dashboard.py", "--server.address=0.0.0.0", "--server.port=8502"]
+    ports:
+      - "8502:8502"
+    env_file:
+      - .env
+    volumes:
+      - ./feedback.db:/app/feedback.db
+      - ./data:/app/data
