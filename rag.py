@@ -58,6 +58,7 @@ def answer(question, backend=RETRIEVAL_BACKEND, variant=None, num_results=NUM_RE
         "question": question,
         "answer": response.choices[0].message.content.strip(),
         "sources": [h["id"] for h in hits],
+        "source_park_codes": {h["id"]: h.get("park_code", "") for h in hits},
         "backend": backend,
         "variant": variant,
         "latency_seconds": latency,

@@ -1,6 +1,6 @@
 """
 Monitoring dashboard for the assistant: reads every logged interaction and
-piece of user feedback from feedback.db (written by feedback_db.py / app.py)
+piece of user feedback from data/feedback.db (written by feedback_db.py / app.py)
 and renders usage + quality charts.
 
     streamlit run dashboard.py --server.port=8502
@@ -11,9 +11,30 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-DB_PATH = Path(__file__).parent / "feedback.db"
+DB_PATH = Path(__file__).parent / "data" / "feedback.db"
 
 st.set_page_config(page_title="Assistant Monitoring", page_icon="\U0001F4CA", layout="wide")
+
+with st.sidebar:
+    st.header("About this project")
+    st.write(
+        "**National Park Trip Assistant** is a RAG chat assistant for "
+        "planning trips to US National Parks - activities, entrance fees, "
+        "hours, directions, and current alerts - grounded in the official "
+        "[NPS Open API](https://www.nps.gov/subjects/developer/api-documentation.htm), "
+        "not the LLM's general knowledge."
+    )
+    st.write(
+        "This page is the **monitoring dashboard**: it charts usage and "
+        "quality signals logged from the chat app (`app.py`), not the chat "
+        "itself. Ask questions there; come back here to see how retrieval, "
+        "prompt variants, latency, and feedback are trending."
+    )
+    st.caption(
+        "Built as the capstone project for "
+        "[DataTalksClub's LLM Zoomcamp](https://github.com/DataTalksClub/llm-zoomcamp)."
+    )
+
 st.title("National Park Trip Assistant - Monitoring")
 
 

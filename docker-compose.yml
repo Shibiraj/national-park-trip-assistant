@@ -8,7 +8,6 @@ services:
     environment:
       - HF_HUB_OFFLINE=1
     volumes:
-      - ./feedback.db:/app/feedback.db
       - ./data:/app/data
       - ${HOME}/.cache/huggingface:/root/.cache/huggingface:ro
 
@@ -20,5 +19,4 @@ services:
     env_file:
       - .env
     volumes:
-      - ./feedback.db:/app/feedback.db
       - ./data:/app/data

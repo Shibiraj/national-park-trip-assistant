@@ -38,6 +38,37 @@ import rag
 
 feedback_db.init_db()
 
+SAMPLE_QUERIES = [
+    "What can I do at Zion in the winter?",
+    "Is anything closed right now at Yellowstone?",
+    "How much does it cost to enter Grand Canyon National Park?",
+    "What are the operating hours for Yosemite's visitor centers?",
+    "How do I get to Acadia National Park?",
+    "Are there any current alerts for Great Smoky Mountains?",
+]
+
+with st.sidebar:
+    st.header("About this project")
+    st.write(
+        "**National Park Trip Assistant** is a RAG chat assistant for "
+        "planning trips to US National Parks - activities, entrance fees, "
+        "hours, directions, and current alerts - grounded in the official "
+        "[NPS Open API](https://www.nps.gov/subjects/developer/api-documentation.htm), "
+        "not the LLM's general knowledge."
+    )
+    st.write(
+        "Usage and quality signals from this chat (retrieval, prompt "
+        "variants, latency, feedback) are tracked on the **monitoring "
+        "dashboard** (`dashboard.py`, port 8502)."
+    )
+    st.subheader("Sample queries to try")
+    for q in SAMPLE_QUERIES:
+        st.caption(f"- {q}")
+    st.caption(
+        "Built as the capstone project for "
+        "[DataTalksClub's LLM Zoomcamp](https://github.com/DataTalksClub/llm-zoomcamp)."
+    )
+
 st.title("National Park Trip Assistant")
 st.caption(
     "Ask about activities, entrance fees, hours, directions, or current "
@@ -69,7 +100,12 @@ for turn in reversed(st.session_state.history):
     with st.chat_message("assistant"):
         st.write(turn["answer"])
         with st.expander(f"Sources ({len(turn['sources'])})"):
-            st.write(", ".join(turn["sources"]))
+            for source_id in turn["sources"]:
+                park_code = turn["source_park_codes"].get(source_id, "")
+                if park_code:
+                    st.markdown(f"- [{source_id}](https://www.nps.gov/{park_code}/index.htm)")
+                else:
+                    st.write(f"- {source_id}")
 
         col1, col2, _ = st.columns([1, 1, 8])
         if col1.button("\U0001F44D", key=f"up-{turn['interaction_id']}"):

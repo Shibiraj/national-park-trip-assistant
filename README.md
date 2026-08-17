@@ -81,7 +81,7 @@ NPS Open API  --ingest.py (dlt pipeline)-->  data/nps.duckdb
 - **LLM**: [Groq](https://console.groq.com/) (`openai/gpt-oss-120b` for
   answers and judging, `openai/gpt-oss-20b` for ground-truth generation)
 - **UI**: [Streamlit](https://streamlit.io/)
-- **Monitoring**: SQLite (`feedback.db`) + a Streamlit dashboard
+- **Monitoring**: SQLite (`data/feedback.db`) + a Streamlit dashboard
 - **Data source**: [NPS Open API](https://www.nps.gov/subjects/developer/get-started.htm)
 - **Deployment**: Docker / docker-compose, and Streamlit Community Cloud
 
@@ -191,7 +191,7 @@ better-scoring variant is set as `prompts.DEFAULT_VARIANT`.
 
 ## Monitoring
 
-Every question/answer pair is logged to `feedback.db` (SQLite) via
+Every question/answer pair is logged to `data/feedback.db` (SQLite) via
 `feedback_db.py`, including the retrieval backend, prompt variant, latency,
 and any 👍/👎 feedback collected from the Streamlit UI. `dashboard.py` reads
 that log and renders:
@@ -213,8 +213,8 @@ Run it with `streamlit run dashboard.py --server.port=8502` (or via
 
 See [Setup](#setup) above (Option A). `docker-compose.yml` defines two
 services from the same image: `app` (port 8501) and `dashboard` (port 8502),
-both reading `data/` and `feedback.db` from the host so they share the
-knowledge base and log.
+both mounting `./data` (which includes `feedback.db`) from the host so they
+share the same knowledge base and log.
 
 ### Streamlit Community Cloud
 
@@ -238,21 +238,25 @@ The app is also deployable for free on
    code doesn't need to know about `st.secrets`.)
 4. Deploy. If you also want the monitoring dashboard hosted, repeat the
    process as a second app pointed at `dashboard.py` — note it reads
-   `feedback.db`, which on Community Cloud is ephemeral per-container
+   `data/feedback.db`, which on Community Cloud is ephemeral per-container
    storage, not a shared volume, so `app`'s and `dashboard`'s logs won't be
    the same one unless deployed together some other way (e.g. both in one
    container, or pointed at a hosted SQLite/Postgres instead).
 
 ## Troubleshooting
 
-- **`groq.APIConnectionError` (or a raw `CERTIFICATE_VERIFY_FAILED` calling
-  `api.groq.com`) on `docker compose up`** — same root cause as the
-  Hugging Face SSL issue below (a corporate TLS-intercepting proxy), but
-  this call can't be avoided by caching since it's a live LLM request. Drop
-  your proxy's root CA cert into `certs/` (see `certs/README.md`) before
-  `docker compose up --build`; the Dockerfile merges it into the image's CA
-  bundle automatically (`SSL_CERT_FILE`) and is a no-op if `certs/` is
-  empty. Nothing in `certs/` is committed to git.
+- **`groq.APIConnectionError: Connection error.` (or a raw
+  `CERTIFICATE_VERIFY_FAILED` calling `api.groq.com`) on `docker compose
+  up`** — same root cause as the Hugging Face SSL issue below (a corporate
+  TLS-intercepting proxy), but this call can't be avoided by caching since
+  it's a live LLM request. The generic-looking `Connection error.` message
+  is what `groq`'s client raises when the underlying TLS handshake fails,
+  including a missing/untrusted proxy CA cert (e.g. Zscaler) — it doesn't
+  always surface the underlying SSL error directly. Drop your proxy's root
+  CA cert into `certs/` (see `certs/README.md`) before `docker compose up
+  --build`; the Dockerfile merges it into the image's CA bundle
+  automatically (`SSL_CERT_FILE`) and is a no-op if `certs/` is empty.
+  Nothing in `certs/` is committed to git.
 
 - **`groq.NotFoundError: model_not_found` (404)** — Groq's available model
   catalog changes over time; a model name hardcoded in `rag.py`
@@ -292,6 +296,17 @@ The app is also deployable for free on
   key(s) if either is genuinely unset — that's the error you should expect
   to see instead if setup is actually incomplete.
 
+- **`sqlite3.OperationalError: unable to open database file` on
+  `docker compose up`** — fixed: `feedback.db` now lives at
+  `data/feedback.db`, inside the directory that's already bind-mounted as a
+  whole. Previously it was bind-mounted individually
+  (`./feedback.db:/app/feedback.db`); since it's gitignored, a fresh clone
+  has no `feedback.db` on the host, and Docker's bind mount silently creates
+  a *directory* at a missing single-file source path instead of a file —
+  sqlite then fails to open a directory as a database. If you hit this on an
+  older checkout, delete the directory Docker created (`rm -rf feedback.db`
+  at the repo root, if present) and pull the latest `docker-compose.yml`.
+
 ## Project structure
 
 ```
@@ -312,7 +327,8 @@ The app is also deployable for free on
 │   ├── documents.json                   # flattened documents (committed, for deployment)
 │   ├── text_index.pkl                    # TF-IDF index (committed, for deployment)
 │   ├── vector_index.pkl                   # embedding index (committed, for deployment)
-│   └── ground_truth.csv                    # eval Q&A pairs (committed, for reproducibility)
+│   ├── ground_truth.csv                    # eval Q&A pairs (committed, for reproducibility)
+│   └── feedback.db                          # interaction/feedback log (generated, gitignored)
 ├── .streamlit/secrets.toml.example         # template for Streamlit Cloud secrets
 ├── certs/                                   # optional (gitignored)
 ├── requirements.txt
